@@ -1,6 +1,6 @@
 // ===================================
 // SummarizeAI — Dashboard JS
-// Full API integration with Auth
+// Public Version — No Authentication
 // ===================================
 
 // --- Configuration ---
@@ -12,72 +12,21 @@ const CONFIG = {
 
 // --- State ---
 let currentSummaryData = null;
-let currentUser = null;
-let currentDbSummaryId = null; // Track the current saved DB ID
+let currentDbSummaryId = null; 
 
 // --- Initialize ---
 document.addEventListener('DOMContentLoaded', async () => {
     initParticles();
     initMobileMenu();
     initKeyboardShortcuts();
-    initProfileDropdown();
     initTheme();
-
-    // Enforce authentication
-    currentUser = await enforceAuth();
-    if (!currentUser) return; // Will redirect to login
-
-    // Populate user info
-    populateUserUI(currentUser);
 
     // Check if URL param from landing page
     checkUrlParam();
 
-    // Load history
+    // Load history from localStorage
     loadHistory();
 });
-
-// --- Populate User UI ---
-function populateUserUI(user) {
-    const name = getUserDisplayName(user);
-    const initials = getUserInitials(user);
-    const email = user.email || '';
-
-    // Nav profile
-    const navAvatar = document.getElementById('navAvatar');
-    const navUserName = document.getElementById('navUserName');
-    if (navAvatar) navAvatar.textContent = initials;
-    if (navUserName) navUserName.textContent = name;
-
-    // Dropdown
-    const dropdownName = document.getElementById('dropdownName');
-    const dropdownEmail = document.getElementById('dropdownEmail');
-    if (dropdownName) dropdownName.textContent = name;
-    if (dropdownEmail) dropdownEmail.textContent = email;
-
-    // Sidebar
-    const sidebarAvatar = document.getElementById('sidebarAvatar');
-    const sidebarUserName = document.getElementById('sidebarUserName');
-    if (sidebarAvatar) sidebarAvatar.textContent = initials;
-    if (sidebarUserName) sidebarUserName.textContent = name;
-}
-
-// --- Profile Dropdown ---
-function initProfileDropdown() {
-    // Close dropdown on outside click
-    document.addEventListener('click', (e) => {
-        const wrap = document.getElementById('profileDropdownWrap');
-        const dropdown = document.getElementById('profileDropdown');
-        if (wrap && dropdown && !wrap.contains(e.target)) {
-            dropdown.classList.remove('open');
-        }
-    });
-}
-
-function toggleProfileDropdown() {
-    const dropdown = document.getElementById('profileDropdown');
-    if (dropdown) dropdown.classList.toggle('open');
-}
 
 // --- Theme Management ---
 function initTheme() {
@@ -100,41 +49,44 @@ function toggleTheme() {
     showToast(`${newTheme.charAt(0).toUpperCase() + newTheme.slice(1)} theme activated!`);
 }
 
-// --- Logout ---
-async function handleLogout() {
-    await authLogOut();
-    showToast('Logged out successfully!');
-    setTimeout(() => {
-        window.location.href = 'index.html';
-    }, 600);
+// --- History Local Storage ---
+function getLocalHistory() {
+    return JSON.parse(localStorage.getItem('summary_history') || '[]');
 }
 
-// --- History Panel ---
+function saveToLocalHistory(data) {
+    const history = getLocalHistory();
+    // Use URL as ID for local history
+    const existingIndex = history.findIndex(s => s.url === data.url);
+    if (existingIndex > -1) {
+        history[existingIndex] = { ...history[existingIndex], ...data, updated_at: new Date().toISOString() };
+    } else {
+        history.unshift({ ...data, created_at: new Date().toISOString() });
+    }
+    // Limit to last 20
+    localStorage.setItem('summary_history', JSON.stringify(history.slice(0, 20)));
+}
+
 async function toggleHistoryPanel(e) {
     if (e) e.preventDefault();
-    // Scroll to bottom content area and show history
-    if (!currentUser) return;
-    const { data: summaries } = await dbGetSummaries(currentUser.id);
+    const summaries = getLocalHistory();
 
     if (summaries.length === 0) {
         showToast('No summaries in history yet.', 'error');
         return;
     }
 
-    // Show a simple alert-style list (could expand to a proper panel)
-    let msg = 'Your recent summaries:\n\n';
+    let msg = 'Your recent summaries (saved locally):\n\n';
     summaries.slice(0, 10).forEach((s, i) => {
-        const title = s.video_title || s.video_url || 'Untitled';
-        const date = new Date(s.created_at).toLocaleDateString();
+        const title = s.title || s.url || 'Untitled';
+        const date = new Date(s.created_at || new Date()).toLocaleDateString();
         msg += `${i + 1}. ${title} (${date})\n`;
     });
     alert(msg);
 }
 
-// --- Load History ---
-async function loadHistory() {
-    if (!currentUser) return;
-    // Pre-load to check count, could show in sidebar
+function loadHistory() {
+    // History is loaded on demand in this public version
 }
 
 // --- Particles (dashboard) ---
@@ -259,14 +211,12 @@ async function runDemoMode(videoId, url) {
     const demoData = generateDemoData(videoId, url);
     currentSummaryData = demoData;
 
-    // Save to DB
-    if (currentUser) {
-        await dbSaveSummary(currentUser.id, demoData);
-    }
+    // Save to Local History
+    saveToLocalHistory(demoData);
 
     hideLoading();
     renderResults(demoData);
-    showToast('Demo summary generated! Add API keys for real results.');
+    showToast('Demo summary generated!');
 }
 
 // --- Real API Mode ---
@@ -297,11 +247,8 @@ async function runApiMode(videoId, url) {
 
         currentSummaryData = resultData;
 
-        // Save to DB
-        if (currentUser) {
-            const { data: savedData } = await dbSaveSummary(currentUser.id, resultData);
-            if (savedData) currentDbSummaryId = savedData.id;
-        }
+        // Save to Local History
+        saveToLocalHistory(resultData);
 
         hideLoading();
         renderResults(resultData);
@@ -581,13 +528,7 @@ function renderResults(data) {
 
 // --- Translation Logic ---
 async function handleTranslate(targetLang) {
-    console.log('handleTranslate called with:', targetLang);
-    console.log('currentSummaryData state:', currentSummaryData);
-    
-    if (!currentSummaryData) {
-        console.warn('handleTranslate: currentSummaryData is null/undefined');
-        return;
-    }
+    if (!currentSummaryData) return;
 
     // "en" is our source, if user switches back to en show original
     if (targetLang === 'en') {
@@ -614,16 +555,13 @@ async function handleTranslate(targetLang) {
         if (!currentSummaryData.translations) currentSummaryData.translations = {};
         currentSummaryData.translations[targetLang] = translated;
 
-        // Update DB if possible
-        if (currentDbSummaryId) {
-            await dbUpdateSummaryTranslations(currentDbSummaryId, currentSummaryData.translations);
-        }
+        // Save translation back to local history
+        saveToLocalHistory(currentSummaryData);
 
         applyTranslation(translated);
     } catch (error) {
         console.error('Translation error:', error);
         showToast(`Translation failed: ${error.message}`, 'error');
-        // Reset dropdown
         document.getElementById('summaryLangSelect').value = 'en';
     } finally {
         summaryCard.classList.remove('translating');
@@ -641,7 +579,7 @@ async function translateSummaryAPI(data, targetLang) {
             summary: data.summary,
             keyPoints: data.keyPoints,
             target: targetLang,
-            source: 'auto' // LibreTranslate auto-detect
+            source: 'auto'
         })
     });
 
@@ -657,7 +595,6 @@ function applyTranslation(translated) {
     const summaryText = document.getElementById('summaryText');
     summaryText.textContent = translated.summary;
     
-    // Add translation label
     const langSelect = document.getElementById('summaryLangSelect');
     const targetLangName = langSelect.options[langSelect.selectedIndex].text;
     
@@ -705,18 +642,8 @@ function copySummary() {
         showToast('No summary to copy', 'error');
         return;
     }
-
     const text = formatSummaryText(currentSummaryData);
-
     navigator.clipboard.writeText(text).then(() => {
-        showToast('Summary copied to clipboard!');
-    }).catch(() => {
-        const ta = document.createElement('textarea');
-        ta.value = text;
-        document.body.appendChild(ta);
-        ta.select();
-        document.execCommand('copy');
-        document.body.removeChild(ta);
         showToast('Summary copied to clipboard!');
     });
 }
@@ -727,7 +654,6 @@ function downloadSummary() {
         showToast('No summary to download', 'error');
         return;
     }
-
     const text = formatSummaryText(currentSummaryData);
     const blob = new Blob([text], { type: 'text/plain' });
     const url = URL.createObjectURL(blob);
@@ -738,7 +664,6 @@ function downloadSummary() {
     a.click();
     document.body.removeChild(a);
     URL.revokeObjectURL(url);
-
     showToast('Summary downloaded!');
 }
 
@@ -784,3 +709,4 @@ function escapeHtml(str) {
 function sleep(ms) {
     return new Promise(resolve => setTimeout(resolve, ms));
 }
+

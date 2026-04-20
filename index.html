@@ -10,8 +10,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="styles.css">
     <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎬</text></svg>">
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
-    <script src="auth.js" defer></script>
+
 </head>
 <body>
     <!-- Floating Background Particles -->
@@ -40,8 +39,7 @@
                 <a href="#features" class="nav-link">Features</a>
                 <a href="#example" class="nav-link">Example</a>
                 <a href="#pricing" class="nav-link">Pricing</a>
-                <a href="login.html" class="nav-link" id="navLoginLink">Log In</a>
-                <a href="signup.html" class="nav-btn" id="navSignupLink">Sign Up</a>
+                <a href="dashboard.html" class="nav-btn">Open App</a>
             </div>
             <button class="mobile-menu-btn" id="mobileMenuBtn" aria-label="Toggle Menu">
                 <span></span><span></span><span></span>
@@ -55,8 +53,7 @@
         <a href="#features" class="mobile-link">Features</a>
         <a href="#example" class="mobile-link">Example</a>
         <a href="#pricing" class="mobile-link">Pricing</a>
-        <a href="login.html" class="mobile-link" id="mobileLoginLink">Log In</a>
-        <a href="signup.html" class="mobile-link highlight" id="mobileSignupLink">Sign Up</a>
+        <a href="dashboard.html" class="mobile-link highlight">Open App</a>
     </div>
 
     <!-- Hero Section -->
@@ -370,7 +367,7 @@
                             Copy to clipboard
                         </li>
                     </ul>
-                    <button class="pricing-btn" onclick="navigateToDashboard()">Get Started</button>
+                    <button class="pricing-btn" onclick="location.href='dashboard.html'">Start Now</button>
                 </div>
                 <div class="pricing-card pricing-featured animate-float-slow" style="animation-delay: 0.15s;">
                     <div class="pricing-badge">Most Popular</div>
@@ -401,7 +398,7 @@
                             Summary history
                         </li>
                     </ul>
-                    <button class="pricing-btn pricing-btn-featured" onclick="navigateToDashboard()">Start Pro Trial</button>
+                    <button class="pricing-btn pricing-btn-featured" onclick="location.href='dashboard.html'">Start Now</button>
                 </div>
                 <div class="pricing-card animate-float-slow" style="animation-delay: 0.3s;">
                     <div class="pricing-tier">Enterprise</div>
@@ -431,7 +428,7 @@
                             Custom integrations
                         </li>
                     </ul>
-                    <button class="pricing-btn" onclick="navigateToDashboard()">Contact Sales</button>
+                    <button class="pricing-btn" onclick="location.href='dashboard.html'">Start Now</button>
                 </div>
             </div>
         </div>
@@ -444,7 +441,7 @@
                 <h2>Ready to Save Hours of Video Watching?</h2>
                 <p>Join thousands of users who already summarize smarter, not harder.</p>
                 <a href="dashboard.html" class="cta-btn">
-                    <span>Try It Free</span>
+                    <span>Start Summarizing</span>
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                         <path d="M5 12h14M12 5l7 7-7 7"/>
                     </svg>
